@@ -1,0 +1,128 @@
+:root {
+  color-scheme: light dark;
+  --bg: #faf9fc;
+  --surface: #ffffff;
+  --text: #1c1628;
+  --muted: #6f6784;
+  --border: #e6e1f0;
+  --accent: #6d28d9;
+  --accent-hover: #5b21b6;
+  --danger: #dc2626;
+  --shadow: 0 4px 18px rgba(76, 29, 149, .08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14101f;
+    --surface: #1e1830;
+    --text: #f2eefc;
+    --muted: #a79fc0;
+    --border: #322a4d;
+    --accent: #8b5cf6;
+    --accent-hover: #7c3aed;
+    --shadow: 0 4px 18px rgba(0, 0, 0, .35);
+  }
+}
+* { box-sizing: border-box; }
+body {
+  width: 392px;
+  margin: 0;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+header { margin-bottom: 14px; }
+.brand { display: flex; align-items: center; gap: 11px; }
+.logo {
+  display: grid; place-items: center;
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, #7c3aed, #4c1d95);
+  color: #fff; box-shadow: var(--shadow);
+}
+.logo svg { width: 22px; height: 22px; }
+h1 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
+#subtitle { margin: 1px 0 0; color: var(--muted); font-size: 12px; }
+
+.actions { display: grid; grid-template-columns: 1.35fr 1fr 1.35fr; gap: 8px; margin-bottom: 12px; }
+button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 11px;
+  padding: 9px 10px;
+  font: inherit; font-size: 13px; font-weight: 650;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, transform .1s ease;
+}
+button:hover { border-color: var(--accent); }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: var(--accent-hover); }
+button kbd {
+  display: block; margin-top: 2px;
+  font: 10px/1.2 ui-monospace, monospace;
+  opacity: .75; font-weight: 500;
+}
+button.danger { color: var(--danger); }
+
+.toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+#search {
+  flex: 1; min-width: 0;
+  border: 1px solid var(--border); border-radius: 11px;
+  background: var(--surface); color: var(--text);
+  padding: 9px 12px; font: inherit; font-size: 13px; outline: none;
+}
+#search:focus { border-color: var(--accent); }
+.filters { display: flex; gap: 4px; }
+.filters button { padding: 8px 10px; font-size: 12px; }
+.filters button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+#list { display: grid; gap: 10px; max-height: 430px; overflow-y: auto; padding-right: 2px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  box-shadow: var(--shadow);
+}
+.card .meta {
+  display: flex; justify-content: space-between; gap: 8px;
+  color: var(--muted); font-size: 11px; margin-bottom: 7px;
+}
+.card .kind {
+  color: var(--accent); font-weight: 800;
+  text-transform: uppercase; letter-spacing: .06em;
+}
+.card p { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.card img {
+  display: block; width: 100%; max-height: 210px; object-fit: contain;
+  border-radius: 9px; border: 1px solid var(--border); background: #00000008;
+}
+.card .source {
+  display: block; margin-top: 8px; color: var(--muted);
+  font-size: 12px; text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.card .source:hover { color: var(--accent); }
+.card .row { display: flex; gap: 6px; margin-top: 10px; }
+.card .row button { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+.empty {
+  text-align: center; color: var(--muted);
+  border: 1.5px dashed var(--border); border-radius: 14px;
+  padding: 30px 18px;
+}
+.empty strong { display: block; color: var(--text); margin-bottom: 5px; font-size: 15px; }
+
+footer { display: flex; gap: 8px; margin-top: 14px; }
+footer button { flex: 1; font-size: 12px; padding: 8px 6px; }
+
+#toast {
+  position: fixed; left: 50%; bottom: 16px;
+  transform: translate(-50%, 14px);
+  background: #171321; color: #fff;
+  padding: 9px 15px; border-radius: 10px;
+  font-size: 13px; font-weight: 650;
+  opacity: 0; pointer-events: none; transition: .2s ease;
+  max-width: 92%; text-align: center;
+}
+#toast.show { opacity: 1; transform: translate(-50%, 0); }

@@ -1,0 +1,76 @@
+# Capture Selection
+
+A Manifest V3 browser extension that captures **selected text** and **screenshot areas**, saves them locally, and lets you copy, download, search, and export them. No account. No server. No tracking bullshit.
+
+## Features
+
+- **Text selection toolbar** — highlight text on any page, then Save / Copy / Search from the floating toolbar.
+- **Screenshot area capture** — drag a rectangle, get a cropped PNG that is saved and copied to your clipboard.
+- **Visible-tab capture** — one click from the popup.
+- **Right-click menus** — "Save selection" on highlighted text, "Capture screenshot area" anywhere on a page.
+- **Keyboard shortcuts** — `Alt+Shift+S` capture area, `Alt+Shift+T` save selection.
+- **Popup library** — search, filter text vs images, copy, download, delete.
+- **Export** — JSON (full data, images included as data URLs) or Markdown (images embedded).
+- **Local only** — everything lives in `chrome.storage.local`. Latest 200 captures are kept.
+
+## Install (Chrome / Edge / Brave / Arc)
+
+1. Download and unzip this project (or clone the repo).
+2. Open `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`).
+3. Turn on **Developer mode** (top-right).
+4. Click **Load unpacked** and select this folder.
+5. Pin **Capture Selection** to the toolbar. Done.
+
+After editing code, hit the reload icon on the extension card at `chrome://extensions`.
+
+## Usage
+
+| Action | How |
+|---|---|
+| Save highlighted text | Select text → **Save** in the floating toolbar, right-click → *Save selection*, or `Alt+Shift+T` |
+| Capture a screenshot area | Popup → **Capture area**, right-click → *Capture screenshot area*, or `Alt+Shift+S`, then drag |
+| Capture the visible tab | Popup → **Visible tab** |
+| Browse / export captures | Click the toolbar icon |
+
+## Project structure
+
+```
+capture-selection-extension/
+├── manifest.json    # MV3 manifest: permissions, commands, content script
+├── background.js    # Service worker: context menus, shortcuts, screenshot crop, storage
+├── content.js       # Injected UI: selection toolbar, drag overlay, toasts (Shadow DOM)
+├── popup.html       # Popup markup
+├── popup.css        # Popup styles (light + dark)
+├── popup.js         # Popup logic: list, search, filter, copy, download, export
+└── icons/           # 16 / 48 / 128 px icons
+```
+
+## How it works
+
+- `content.js` runs in an isolated Shadow DOM so page CSS cannot break the toolbar and the toolbar cannot break the page.
+- Area capture: the content script reports the dragged rectangle, the service worker calls `chrome.tabs.captureVisibleTab`, then crops with `OffscreenCanvas` scaled by `devicePixelRatio` so retina screenshots stay sharp.
+- The overlay hides and waits a frame before capture, so the selection box never appears in your screenshot.
+- Captures are stored in `chrome.storage.local`; the toolbar badge shows the count.
+
+## Permissions, explained
+
+- `storage` — save captures locally.
+- `contextMenus` — right-click entries.
+- `activeTab` + `scripting` — read the current selection and inject the UI into tabs opened before install.
+- `downloads` — download screenshot PNGs.
+- `clipboardWrite` — copy text and images.
+- `<all_urls>` host access — required for `captureVisibleTab` and for the selection toolbar to work on any site. Nothing is sent anywhere; there is no backend.
+
+## Limitations
+
+- Chrome blocks extensions on `chrome://`, the Web Store, and similar internal pages. Capture will refuse there, correctly.
+- Screenshots are PNG data URLs in local storage. Huge numbers of full-screen captures will eventually hit the storage quota — export and clear occasionally.
+- Firefox: MV3 support differs (`background.service_worker`, `OffscreenCanvas`). This build targets Chromium browsers.
+
+## Development
+
+```bash
+npm test   # syntax-checks every JS file and validates manifest.json
+```
+
+No build step, no dependencies. Edit, reload the extension, test like a grown-up.

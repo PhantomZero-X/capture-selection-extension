@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Capture Selection</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
+          <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <div>
+        <h1>Capture Selection</h1>
+        <p id="subtitle">Text + screenshot areas, saved locally.</p>
+      </div>
+    </div>
+  </header>
+
+  <section class="actions">
+    <button id="capture-area" class="primary">
+      Capture area
+      <kbd>Alt+Shift+S</kbd>
+    </button>
+    <button id="capture-visible">Visible tab</button>
+    <button id="save-selection">
+      Save selection
+      <kbd>Alt+Shift+T</kbd>
+    </button>
+  </section>
+
+  <section class="toolbar">
+    <input id="search" type="search" placeholder="Search captures..." autocomplete="off">
+    <div class="filters" role="tablist" aria-label="Filter captures">
+      <button data-filter="all" class="active">All</button>
+      <button data-filter="text">Text</button>
+      <button data-filter="image">Images</button>
+    </div>
+  </section>
+
+  <main id="list" aria-live="polite"></main>
+
+  <footer>
+    <button id="export-json">Export JSON</button>
+    <button id="export-md">Export Markdown</button>
+    <button id="clear" class="danger">Clear all</button>
+  </footer>
+
+  <div id="toast" role="status"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
