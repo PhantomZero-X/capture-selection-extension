@@ -62,14 +62,20 @@ function render() {
   if (!items.length) {
     listEl.innerHTML = `
       <div class="empty">
+        <span class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
+            <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none"/>
+          </svg>
+        </span>
         <strong>Nothing here yet.</strong>
-        Highlight text on any page and hit Save, or drag a screenshot area with Alt+Shift+S.
+        <p>Highlight text on any page and hit Save, or press <kbd>Alt+Shift+S</kbd> and drag a screenshot area.</p>
       </div>`;
     return;
   }
 
-  listEl.innerHTML = items.map((capture) => `
-    <article class="card" data-id="${escapeHtml(capture.id)}">
+  listEl.innerHTML = items.map((capture, index) => `
+    <article class="card" style="--i:${Math.min(index, 8)}" data-id="${escapeHtml(capture.id)}">
       <div class="meta">
         <span class="kind">${capture.type === "image" ? "Screenshot" : "Text"}</span>
         <time>${escapeHtml(formatDate(capture.createdAt))}</time>
@@ -148,12 +154,27 @@ listEl.addEventListener("click", async (event) => {
 searchEl.addEventListener("input", render);
 document.querySelectorAll(".filters button").forEach((button) => {
   button.addEventListener("click", () => {
-    document.querySelectorAll(".filters button").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".filters button").forEach((b) => {
+      b.classList.remove("active");
+      b.setAttribute("aria-selected", "false");
+    });
     button.classList.add("active");
+    button.setAttribute("aria-selected", "true");
     filter = button.dataset.filter;
     render();
   });
 });
+
+async function withBusy(button, work) {
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  try {
+    return await work();
+  } finally {
+    button.disabled = false;
+    button.removeAttribute("aria-busy");
+  }
+}
 
 async function send(message) {
   const res = await chrome.runtime.sendMessage(message);
@@ -170,30 +191,34 @@ document.getElementById("capture-area").addEventListener("click", async () => {
   }
 });
 
-document.getElementById("capture-visible").addEventListener("click", async () => {
+document.getElementById("capture-visible").addEventListener("click", async (event) => {
   try {
-    await send({ type: "CAPTURE_VISIBLE" });
-    await load();
+    await withBusy(event.currentTarget, async () => {
+      await send({ type: "CAPTURE_VISIBLE" });
+      await load();
+    });
     toast("Visible tab captured.");
   } catch (err) {
     toast(err.message);
   }
 });
 
-document.getElementById("save-selection").addEventListener("click", async () => {
+document.getElementById("save-selection").addEventListener("click", async (event) => {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) throw new Error("No active tab found.");
-    const [{ result }] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: () => window.getSelection()?.toString() || "",
+    await withBusy(event.currentTarget, async () => {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!tab?.id) throw new Error("No active tab found.");
+      const [{ result }] = await chrome.scripting.executeScript({
+        target: { tabId: tab.id },
+        func: () => window.getSelection()?.toString() || "",
+      });
+      await send({
+        type: "SAVE_TEXT",
+        text: result,
+        tab: { url: tab.url || "", title: tab.title || "" },
+      });
+      await load();
     });
-    await send({
-      type: "SAVE_TEXT",
-      text: result,
-      tab: { url: tab.url || "", title: tab.title || "" },
-    });
-    await load();
     toast("Selection saved.");
   } catch (err) {
     toast(err.message || "Highlight some text first.");

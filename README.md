@@ -12,6 +12,7 @@ A Manifest V3 browser extension that captures **selected text** and **screenshot
 - **Popup library** — search, filter text vs images, copy, download, delete.
 - **Export** — JSON (full data, images included as data URLs) or Markdown (images embedded).
 - **Local only** — everything lives in `chrome.storage.local`. Latest 200 captures are kept.
+- **Clean, modern UI** — glassmorphism in-page toolbar with smooth spring animations, a responsive popup (light/dark, segmented filters, staggered cards), focus rings, and `prefers-reduced-motion` support.
 
 ## Install (Chrome / Edge / Brave / Arc)
 

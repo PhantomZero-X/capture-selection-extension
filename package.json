@@ -1,1 +1,9 @@
-{"description":"Capture selected text or a screenshot area, save it locally, copy it, and export it.","name":"capture-selection-extension","private":true,"scripts":{"test":"node --check background.js && node --check content.js && node --check popup.js && node scripts/validate.js"},"version":"1.0.0"}
+{
+  "description": "Capture selected text or a screenshot area, save it locally, copy it, and export it.",
+  "name": "capture-selection-extension",
+  "private": true,
+  "scripts": {
+    "test": "node --check background.js && node --check content.js && node --check popup.js && node scripts/validate.js"
+  },
+  "version": "1.1.0"
+}

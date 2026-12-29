@@ -12,51 +12,119 @@
 
   root.innerHTML = `
     <style>
-      * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      * { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+
+      /* Floating selection toolbar */
       .toolbar {
-        position: fixed; display: none; gap: 2px; padding: 4px;
-        background: #171321; color: #fff; border: 1px solid rgba(255,255,255,.14);
-        border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.35);
+        position: fixed; display: none; gap: 2px; padding: 5px;
+        background: rgba(24, 18, 40, .92);
+        -webkit-backdrop-filter: blur(14px) saturate(1.4);
+        backdrop-filter: blur(14px) saturate(1.4);
+        color: #fff; border: 1px solid rgba(255,255,255,.14);
+        border-radius: 14px;
+        box-shadow: 0 16px 40px rgba(15, 8, 35, .42), 0 2px 8px rgba(15, 8, 35, .3);
         pointer-events: auto; user-select: none;
+        opacity: 0; transform: translateY(6px) scale(.96);
+        transition: opacity .18s cubic-bezier(.22,1,.36,1), transform .22s cubic-bezier(.21,1.02,.73,1);
       }
+      .toolbar.show { opacity: 1; transform: translateY(0) scale(1); }
       .toolbar button {
+        display: inline-flex; align-items: center; gap: 6px;
         border: 0; background: transparent; color: #fff; cursor: pointer;
-        padding: 7px 11px; border-radius: 8px; font-size: 13px; font-weight: 600;
+        padding: 7px 12px; border-radius: 10px;
+        font-size: 13px; font-weight: 650; line-height: 1;
+        transition: background .15s ease, transform .1s ease;
       }
+      .toolbar button svg { width: 15px; height: 15px; flex: none; opacity: .9; }
       .toolbar button:hover { background: #6d28d9; }
+      .toolbar button:active { transform: scale(.95); }
+      .toolbar button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }
+
+      /* Screenshot-area overlay */
       .overlay {
         position: fixed; inset: 0; display: none; cursor: crosshair;
-        background: rgba(10, 6, 24, .45); pointer-events: auto; user-select: none;
+        background: rgba(12, 7, 28, .42);
+        pointer-events: auto; user-select: none;
+        opacity: 0; transition: opacity .2s ease;
       }
+      .overlay.show { opacity: 1; }
       .hint {
-        position: fixed; top: 18px; left: 50%; transform: translateX(-50%);
-        background: #171321; color: #fff; padding: 9px 16px; border-radius: 999px;
-        font-size: 13px; font-weight: 600; box-shadow: 0 10px 28px rgba(0,0,0,.35);
-        white-space: nowrap;
+        position: fixed; top: 18px; left: 50%;
+        transform: translate(-50%, -8px);
+        display: flex; align-items: center; gap: 8px;
+        background: rgba(24, 18, 40, .92);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        color: #fff; padding: 9px 16px; border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.14);
+        font-size: 13px; font-weight: 600;
+        box-shadow: 0 12px 32px rgba(15, 8, 35, .4);
+        white-space: nowrap; max-width: 92vw;
+        overflow: hidden; text-overflow: ellipsis;
+        transition: transform .3s cubic-bezier(.21,1.02,.73,1);
+      }
+      .overlay.show .hint { transform: translate(-50%, 0); }
+      .hint kbd {
+        font: 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700;
+        background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.22);
+        padding: 3px 7px; border-radius: 6px;
       }
       .box {
-        position: fixed; display: none; border: 2px solid #a78bfa;
-        background: rgba(167,139,250,.16); box-shadow: 0 0 0 9999px rgba(10,6,24,.35);
+        position: fixed; display: none;
+        border: 2px solid #a78bfa; border-radius: 4px;
+        background: rgba(167,139,250,.14);
+        box-shadow: 0 0 0 9999px rgba(12,7,28,.32);
       }
       .size {
-        position: absolute; right: -2px; bottom: -28px; background: #6d28d9; color: #fff;
-        font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+        position: absolute; right: -2px; bottom: -30px;
+        background: #6d28d9; color: #fff;
+        font-size: 11px; font-weight: 700; letter-spacing: .02em;
+        padding: 4px 9px; border-radius: 7px; white-space: nowrap;
+        box-shadow: 0 6px 18px rgba(76,29,149,.45);
       }
+
+      /* Toast */
       .toast {
-        position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 16px);
-        background: #171321; color: #fff; padding: 11px 18px; border-radius: 12px;
-        font-size: 13px; font-weight: 600; opacity: 0; transition: .22s ease;
-        box-shadow: 0 12px 32px rgba(0,0,0,.35); pointer-events: none; max-width: 90vw;
+        position: fixed; left: 50%; bottom: 26px;
+        transform: translate(-50%, 16px) scale(.96);
+        display: flex; align-items: center; gap: 8px;
+        background: rgba(24, 18, 40, .94);
+        -webkit-backdrop-filter: blur(14px);
+        backdrop-filter: blur(14px);
+        color: #fff; padding: 11px 18px; border-radius: 13px;
+        border: 1px solid rgba(255,255,255,.14);
+        font-size: 13px; font-weight: 650;
+        opacity: 0; pointer-events: none;
+        transition: opacity .25s ease, transform .35s cubic-bezier(.21,1.02,.73,1);
+        box-shadow: 0 16px 40px rgba(15, 8, 35, .42);
+        max-width: 90vw; text-align: center;
       }
-      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      .toast::before {
+        content: ""; width: 7px; height: 7px; border-radius: 50%;
+        background: #a78bfa; flex: none;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+
+      @media (prefers-reduced-motion: reduce) {
+        .toolbar, .overlay, .hint, .toast, .toolbar button { transition: none; }
+      }
     </style>
     <div class="toolbar" role="toolbar" aria-label="Capture selection">
-      <button data-action="save">Save</button>
-      <button data-action="copy">Copy</button>
-      <button data-action="search">Search</button>
+      <button data-action="save">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
+        Save
+      </button>
+      <button data-action="copy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copy
+      </button>
+      <button data-action="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        Search
+      </button>
     </div>
     <div class="overlay">
-      <div class="hint">Drag to select an area &nbsp;·&nbsp; Esc to cancel</div>
+      <div class="hint">Drag to select an area <kbd>Esc</kbd> to cancel</div>
       <div class="box"><span class="size"></span></div>
     </div>
     <div class="toast" role="status"></div>
@@ -77,8 +145,19 @@
     toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
   }
 
+  let hideTimer;
   function hideToolbar() {
-    toolbar.style.display = "none";
+    toolbar.classList.remove("show");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { toolbar.style.display = "none"; }, 160);
+  }
+
+  function showToolbar(left, top) {
+    clearTimeout(hideTimer);
+    toolbar.style.display = "flex";
+    toolbar.style.left = `${left}px`;
+    toolbar.style.top = `${top}px`;
+    requestAnimationFrame(() => toolbar.classList.add("show"));
   }
 
   function selectedText() {
@@ -104,15 +183,17 @@
     setTimeout(() => {
       const text = selectedText();
       const selection = window.getSelection();
-      if (!text || !selection.rangeCount || overlay.style.display === "block") {
+      if (!text || !selection.rangeCount || overlay.classList.contains("show")) {
         hideToolbar();
         return;
       }
       const rect = selection.getRangeAt(0).getBoundingClientRect();
       toolbar.style.display = "flex";
-      const width = toolbar.offsetWidth || 210;
-      toolbar.style.left = `${Math.min(Math.max(8, rect.left + rect.width / 2 - width / 2), innerWidth - width - 8)}px`;
-      toolbar.style.top = `${Math.max(8, rect.top - 52)}px`;
+      const width = toolbar.offsetWidth || 240;
+      const height = toolbar.offsetHeight || 44;
+      const left = Math.min(Math.max(8, rect.left + rect.width / 2 - width / 2), innerWidth - width - 8);
+      const top = rect.top - height - 10 >= 8 ? rect.top - height - 10 : rect.bottom + 10;
+      showToolbar(left, Math.min(top, innerHeight - height - 8));
     }, 0);
   });
 
@@ -143,6 +224,7 @@
   });
 
   function stopOverlay() {
+    overlay.classList.remove("show");
     overlay.style.display = "none";
     box.style.display = "none";
     dragStart = null;
@@ -152,6 +234,7 @@
     hideToolbar();
     overlay.style.display = "block";
     box.style.display = "none";
+    requestAnimationFrame(() => overlay.classList.add("show"));
   }
 
   overlay.addEventListener("mousedown", (event) => {
