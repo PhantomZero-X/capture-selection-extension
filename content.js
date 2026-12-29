@@ -124,7 +124,7 @@
       </button>
     </div>
     <div class="overlay">
-      <div class="hint">Drag to select an area <kbd>Esc</kbd> to cancel</div>
+      <div class="hint">Drag to select &middot; push to the edge to auto-scroll <kbd>Esc</kbd> cancel</div>
       <div class="box"><span class="size"></span></div>
     </div>
     <div class="toast" role="status"></div>
@@ -136,13 +136,14 @@
   const sizeLabel = root.querySelector(".size");
   const toastEl = root.querySelector(".toast");
   let toastTimer;
-  let dragStart = null;
 
-  function toast(message) {
+  function toast(message, sticky = false) {
     toastEl.textContent = message;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    if (!sticky) {
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+    }
   }
 
   let hideTimer;
@@ -223,11 +224,20 @@
     }
   });
 
+  // Selection is tracked in PAGE coordinates vertically, so dragging past
+  // the viewport edge auto-scrolls the page and the selection keeps growing
+  // downward (or upward) beyond one screen. Horizontally it stays in
+  // viewport coordinates: width must fit the screen.
+  let drag = null; // { startClientX, startPageY, clientX, clientY }
+  let autoScrollFrame = null;
+
   function stopOverlay() {
     overlay.classList.remove("show");
     overlay.style.display = "none";
     box.style.display = "none";
-    dragStart = null;
+    drag = null;
+    if (autoScrollFrame) cancelAnimationFrame(autoScrollFrame);
+    autoScrollFrame = null;
   }
 
   function startOverlay() {
@@ -237,35 +247,83 @@
     requestAnimationFrame(() => overlay.classList.add("show"));
   }
 
+  function pageRect() {
+    const currentPageY = drag.clientY + window.scrollY;
+    return {
+      x: Math.min(drag.startClientX, drag.clientX),
+      width: Math.abs(drag.clientX - drag.startClientX),
+      y: Math.min(drag.startPageY, currentPageY),
+      height: Math.abs(currentPageY - drag.startPageY),
+    };
+  }
+
+  function renderBox() {
+    if (!drag) return;
+    const rect = pageRect();
+    const viewTop = rect.y - window.scrollY;
+    const top = Math.max(0, viewTop);
+    const bottom = Math.min(innerHeight, viewTop + rect.height);
+    Object.assign(box.style, {
+      display: "block",
+      left: `${rect.x}px`,
+      top: `${top}px`,
+      width: `${rect.width}px`,
+      height: `${Math.max(0, bottom - top)}px`,
+    });
+    sizeLabel.textContent = `${Math.round(rect.width)} \u00d7 ${Math.round(rect.height)}`;
+    // Keep the size label on screen when the box runs off the bottom edge.
+    sizeLabel.style.bottom = viewTop + rect.height > innerHeight ? "6px" : "-30px";
+  }
+
+  function autoScrollStep() {
+    if (!drag) return;
+    const edge = 64;
+    let speed = 0;
+    if (drag.clientY > innerHeight - edge) {
+      speed = Math.min(28, 4 + (drag.clientY - (innerHeight - edge)) / 2);
+    } else if (drag.clientY < edge) {
+      speed = -Math.min(28, 4 + (edge - drag.clientY) / 2);
+    }
+    if (speed !== 0) {
+      window.scrollBy(0, speed);
+      renderBox(); // mouse is still, but the page moved: selection grows
+    }
+    autoScrollFrame = requestAnimationFrame(autoScrollStep);
+  }
+
   overlay.addEventListener("mousedown", (event) => {
-    dragStart = { x: event.clientX, y: event.clientY };
-    box.style.display = "block";
-    box.style.left = `${dragStart.x}px`;
-    box.style.top = `${dragStart.y}px`;
-    box.style.width = "0px";
-    box.style.height = "0px";
+    drag = {
+      startClientX: event.clientX,
+      startPageY: event.clientY + window.scrollY,
+      clientX: event.clientX,
+      clientY: event.clientY,
+    };
+    renderBox();
+    if (autoScrollFrame) cancelAnimationFrame(autoScrollFrame);
+    autoScrollFrame = requestAnimationFrame(autoScrollStep);
   });
 
   overlay.addEventListener("mousemove", (event) => {
-    if (!dragStart) return;
-    const x = Math.min(dragStart.x, event.clientX);
-    const y = Math.min(dragStart.y, event.clientY);
-    const width = Math.abs(event.clientX - dragStart.x);
-    const height = Math.abs(event.clientY - dragStart.y);
-    Object.assign(box.style, {
-      left: `${x}px`, top: `${y}px`, width: `${width}px`, height: `${height}px`,
-    });
-    sizeLabel.textContent = `${Math.round(width)} × ${Math.round(height)}`;
+    if (!drag) return;
+    drag.clientX = event.clientX;
+    drag.clientY = event.clientY;
+    renderBox();
   });
 
+  // Mouse wheel while selecting: scroll the page, selection follows.
+  overlay.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    window.scrollBy(0, event.deltaY);
+    if (drag) renderBox();
+  }, { passive: false });
+
   overlay.addEventListener("mouseup", async (event) => {
-    if (!dragStart) return;
-    const rect = {
-      x: Math.min(dragStart.x, event.clientX),
-      y: Math.min(dragStart.y, event.clientY),
-      width: Math.abs(event.clientX - dragStart.x),
-      height: Math.abs(event.clientY - dragStart.y),
-    };
+    if (!drag) return;
+    drag.clientX = event.clientX;
+    drag.clientY = event.clientY;
+    const rect = pageRect();
+    const restoreScrollY = window.scrollY;
+    const viewport = { width: innerWidth, height: innerHeight };
     stopOverlay();
     if (rect.width < 8 || rect.height < 8) {
       toast("Area too small. Drag a real rectangle, genius.");
@@ -273,20 +331,38 @@
     }
     // Let the overlay actually disappear before the screenshot is taken.
     await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 60)));
+    const fitsViewport =
+      rect.height <= viewport.height &&
+      rect.y >= restoreScrollY &&
+      rect.y + rect.height <= restoreScrollY + viewport.height;
     try {
-      const res = await chrome.runtime.sendMessage({
-        type: "AREA_SELECTED",
-        rect,
-        devicePixelRatio: window.devicePixelRatio || 1,
-      });
+      let res;
+      if (fitsViewport) {
+        res = await chrome.runtime.sendMessage({
+          type: "AREA_SELECTED",
+          rect: { x: rect.x, y: rect.y - restoreScrollY, width: rect.width, height: rect.height },
+          devicePixelRatio: window.devicePixelRatio || 1,
+        });
+      } else {
+        toast("Capturing scrolling screenshot...", true);
+        res = await chrome.runtime.sendMessage({
+          type: "AREA_SELECTED_STITCHED",
+          rect,
+          devicePixelRatio: window.devicePixelRatio || 1,
+          viewport,
+          restoreScrollY,
+        });
+      }
       if (!res?.ok) throw new Error(res?.error || "Capture failed.");
       let copied = false;
       try {
         const blob = await (await fetch(res.dataUrl)).blob();
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
         copied = true;
-      } catch (_) { /* clipboard can refuse; the capture is still saved */ }
-      toast(copied ? "Screenshot saved and copied." : "Screenshot saved.");
+      } catch (_) { /* clipboard can refuse huge images; capture is still saved */ }
+      toast(copied
+        ? `Screenshot saved and copied (${res.width} \u00d7 ${res.height}).`
+        : `Screenshot saved (${res.width} \u00d7 ${res.height}).`);
     } catch (err) {
       toast(err.message || "Capture failed.");
     }
@@ -299,8 +375,51 @@
     }
   });
 
+  // Fixed/sticky bars would repeat in every stitched tile, so hide them
+  // during a scrolling capture and put them back afterwards.
+  let hiddenFixed = [];
+  function pageInfo() {
+    return {
+      ok: true,
+      docHeight: Math.max(
+        document.documentElement.scrollHeight,
+        document.body?.scrollHeight || 0,
+      ),
+      viewport: { width: innerWidth, height: innerHeight },
+      scrollY: window.scrollY,
+      devicePixelRatio: window.devicePixelRatio || 1,
+    };
+  }
+
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message?.type === "START_AREA_CAPTURE") {
+    if (message?.type === "GET_PAGE_INFO") {
+      sendResponse(pageInfo());
+    } else if (message?.type === "PREPARE_STITCH") {
+      hiddenFixed = [];
+      const elements = document.body ? document.body.querySelectorAll("*") : [];
+      for (const el of elements) {
+        if (hiddenFixed.length >= 200) break;
+        const position = getComputedStyle(el).position;
+        if (position === "fixed" || position === "sticky") {
+          hiddenFixed.push([el, el.style.visibility]);
+          el.style.visibility = "hidden";
+        }
+      }
+      sendResponse(pageInfo());
+    } else if (message?.type === "SCROLL_TO") {
+      window.scrollTo({ top: message.y, left: window.scrollX, behavior: "instant" });
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        setTimeout(() => sendResponse({ ok: true, scrollY: window.scrollY }), 90);
+      }));
+      return true; // async response
+    } else if (message?.type === "FINISH_STITCH") {
+      for (const [el, visibility] of hiddenFixed) el.style.visibility = visibility;
+      hiddenFixed = [];
+      if (typeof message.scrollY === "number") {
+        window.scrollTo({ top: message.scrollY, left: window.scrollX, behavior: "instant" });
+      }
+      sendResponse({ ok: true });
+    } else if (message?.type === "START_AREA_CAPTURE") {
       startOverlay();
       sendResponse({ ok: true });
     } else if (message?.type === "TOAST") {

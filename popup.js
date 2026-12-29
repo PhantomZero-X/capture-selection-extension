@@ -203,6 +203,16 @@ document.getElementById("capture-visible").addEventListener("click", async (even
   }
 });
 
+document.getElementById("capture-full-page").addEventListener("click", async () => {
+  try {
+    // Background acks instantly, then scrolls + stitches and toasts on the page.
+    await send({ type: "CAPTURE_FULL_PAGE" });
+    window.close();
+  } catch (err) {
+    toast(err.message || "Full-page capture failed.");
+  }
+});
+
 document.getElementById("save-selection").addEventListener("click", async (event) => {
   try {
     await withBusy(event.currentTarget, async () => {

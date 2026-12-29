@@ -3,6 +3,33 @@
 const STORAGE_KEY = "captures";
 const MAX_CAPTURES = 200;
 const RESTRICTED = /^(chrome|chrome-extension|edge|about|devtools|view-source):/i;
+const MAX_OUTPUT_PX = 16000; // canvas safety cap, device pixels per side
+const CAPTURE_INTERVAL_MS = 600; // captureVisibleTab quota is 2 calls/second
+
+// Scroll positions (CSS px) needed to cover a page-space selection of
+// height selH starting at selY, one viewport (vh) at a time.
+function computeTiles(selY, selH, vh, maxScroll) {
+  const tiles = [];
+  let y = Math.min(selY, maxScroll);
+  for (;;) {
+    tiles.push(y);
+    if (y + vh >= selY + selH) break;
+    const next = Math.min(y + vh, maxScroll);
+    if (next <= y) break;
+    y = next;
+  }
+  return tiles;
+}
+
+// Intersection of one tile (scrolled to scrollY) with the selection,
+// in CSS px: crop srcY/srcH from the screenshot, paste at dstY.
+function tileCrop(selY, selH, scrollY, vh) {
+  const top = Math.max(selY, scrollY);
+  const bottom = Math.min(selY + selH, scrollY + vh);
+  return { srcY: top - scrollY, srcH: bottom - top, dstY: top - selY };
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function getCaptures() {
   const data = await chrome.storage.local.get(STORAGE_KEY);
@@ -101,6 +128,82 @@ async function captureArea(tab, rect, dpr) {
   return { ok: true, id: entry.id, dataUrl: image.dataUrl, width: image.width, height: image.height };
 }
 
+// Scrolling capture: the selection is taller than the viewport, so scroll
+// through it tile by tile and stitch the screenshots into one tall PNG.
+// rect is { x, width } in viewport CSS px and { y, height } in page CSS px.
+async function captureStitched(tab, rect, dpr, viewport, restoreScrollY) {
+  assertCapturable(tab);
+  const scale = dpr || 1;
+  const outW = Math.round(rect.width * scale);
+  const outH = Math.round(rect.height * scale);
+  if (outW < 1 || outH < 1) throw new Error("Selected area is too small.");
+  if (outW > MAX_OUTPUT_PX || outH > MAX_OUTPUT_PX) {
+    throw new Error(
+      `Selection too big: max about ${Math.floor(MAX_OUTPUT_PX / scale)}px per side on this display. Capture it in chunks, genius.`,
+    );
+  }
+
+  const info = await sendToTab(tab, { type: "PREPARE_STITCH" });
+  const maxScroll = Math.max(0, (info?.docHeight || rect.y + rect.height) - viewport.height);
+  const tiles = computeTiles(rect.y, rect.height, viewport.height, maxScroll);
+
+  const canvas = new OffscreenCanvas(outW, outH);
+  const ctx = canvas.getContext("2d");
+  try {
+    for (let i = 0; i < tiles.length; i++) {
+      const scrollY = tiles[i];
+      const scrolled = await sendToTab(tab, { type: "SCROLL_TO", y: scrollY });
+      const actualY = typeof scrolled?.scrollY === "number" ? scrolled.scrollY : scrollY;
+      const shot = await chrome.tabs.captureVisibleTab(tab.windowId, { format: "png" });
+      const bitmap = await createImageBitmap(await (await fetch(shot)).blob());
+      const crop = tileCrop(rect.y, rect.height, actualY, viewport.height);
+      if (crop.srcH > 0) {
+        ctx.drawImage(
+          bitmap,
+          Math.round(rect.x * scale), Math.round(crop.srcY * scale),
+          outW, Math.round(crop.srcH * scale),
+          0, Math.round(crop.dstY * scale),
+          outW, Math.round(crop.srcH * scale),
+        );
+      }
+      bitmap.close();
+      if (i < tiles.length - 1) await delay(CAPTURE_INTERVAL_MS);
+    }
+  } finally {
+    await sendToTab(tab, { type: "FINISH_STITCH", scrollY: restoreScrollY }).catch(() => {});
+  }
+
+  const blob = await canvas.convertToBlob({ type: "image/png" });
+  const dataUrl = await blobToDataUrl(blob);
+  const entry = await saveCapture({
+    type: "image",
+    dataUrl,
+    width: outW,
+    height: outH,
+    url: tab.url || "",
+    title: tab.title || "",
+  });
+  return { ok: true, id: entry.id, dataUrl, width: outW, height: outH, tiles: tiles.length };
+}
+
+async function captureFullPage() {
+  const tab = await activeTab();
+  const info = await sendToTab(tab, { type: "GET_PAGE_INFO" });
+  if (!info?.ok) throw new Error("Could not read this page. Reload it and try again.");
+  const rect = { x: 0, width: info.viewport.width, y: 0, height: info.docHeight };
+  try {
+    const result = await captureStitched(tab, rect, info.devicePixelRatio, info.viewport, info.scrollY);
+    await sendToTab(tab, {
+      type: "TOAST",
+      message: `Full page captured (${result.width} x ${result.height}).`,
+    }).catch(() => {});
+    return result;
+  } catch (err) {
+    await sendToTab(tab, { type: "TOAST", message: err.message || "Full-page capture failed." }).catch(() => {});
+    throw err;
+  }
+}
+
 async function captureVisible(tab) {
   const target = tab || (await activeTab());
   const dataUrl = await chrome.tabs.captureVisibleTab(target.windowId, { format: "png" });
@@ -187,6 +290,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return startAreaCapture(sender.tab && message.fromContent ? sender.tab : undefined);
       case "AREA_SELECTED":
         return captureArea(sender.tab, message.rect, message.devicePixelRatio);
+      case "AREA_SELECTED_STITCHED":
+        return captureStitched(
+          sender.tab, message.rect, message.devicePixelRatio,
+          message.viewport, message.restoreScrollY,
+        );
+      case "CAPTURE_FULL_PAGE":
+        // Ack immediately so the popup can close; stitching continues here
+        // and the result is toasted on the page by captureFullPage().
+        captureFullPage().catch((err) => console.error("[Capture Selection]", err));
+        return { ok: true, started: true };
       case "CAPTURE_VISIBLE":
         return captureVisible();
       default:

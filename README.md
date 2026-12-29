@@ -7,6 +7,8 @@ A Manifest V3 browser extension that captures **selected text** and **screenshot
 - **Text selection toolbar** — highlight text on any page, then Save / Copy / Search from the floating toolbar.
 - **Screenshot area capture** — drag a rectangle, get a cropped PNG that is saved and copied to your clipboard.
 - **Visible-tab capture** — one click from the popup.
+- **Scrolling (custom tall) capture** — drag past the bottom edge and the page auto-scrolls while you select, so one screenshot can run from top to bottom, as tall as you want. Mouse wheel works mid-drag too. Tiles are stitched into a single PNG; fixed/sticky bars are hidden during capture so they don't repeat.
+- **Full-page capture** — popup button scrolls and stitches the entire page top to bottom.
 - **Right-click menus** — "Save selection" on highlighted text, "Capture screenshot area" anywhere on a page.
 - **Keyboard shortcuts** — `Alt+Shift+S` capture area, `Alt+Shift+T` save selection.
 - **Popup library** — search, filter text vs images, copy, download, delete.
@@ -31,6 +33,8 @@ After editing code, hit the reload icon on the extension card at `chrome://exten
 | Save highlighted text | Select text → **Save** in the floating toolbar, right-click → *Save selection*, or `Alt+Shift+T` |
 | Capture a screenshot area | Popup → **Capture area**, right-click → *Capture screenshot area*, or `Alt+Shift+S`, then drag |
 | Capture the visible tab | Popup → **Visible tab** |
+| Capture taller than the screen | Start the area drag, push the cursor to the bottom edge (page auto-scrolls), release where you want it to end |
+| Capture the full page | Popup → **Full page (scrolling)** |
 | Browse / export captures | Click the toolbar icon |
 
 ## Project structure
@@ -60,12 +64,15 @@ capture-selection-extension/
 - `activeTab` + `scripting` — read the current selection and inject the UI into tabs opened before install.
 - `downloads` — download screenshot PNGs.
 - `clipboardWrite` — copy text and images.
+- `unlimitedStorage` — tall stitched screenshots are big; this lifts the local storage quota.
 - `<all_urls>` host access — required for `captureVisibleTab` and for the selection toolbar to work on any site. Nothing is sent anywhere; there is no backend.
 
 ## Limitations
 
 - Chrome blocks extensions on `chrome://`, the Web Store, and similar internal pages. Capture will refuse there, correctly.
-- Screenshots are PNG data URLs in local storage. Huge numbers of full-screen captures will eventually hit the storage quota — export and clear occasionally.
+- Scrolling/full-page capture scrolls the window itself; pages that scroll inside a nested container (some web apps) only capture what the window scroll reveals.
+- Output is capped at 16000 device pixels per side (canvas limit). Taller selections are refused with a clear message — capture in chunks.
+- Screenshots are PNG data URLs in local storage (`unlimitedStorage` permission). Export and clear occasionally anyway.
 - Firefox: MV3 support differs (`background.service_worker`, `OffscreenCanvas`). This build targets Chromium browsers.
 
 ## Development

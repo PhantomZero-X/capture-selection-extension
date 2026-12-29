@@ -133,6 +133,7 @@ button kbd {
   border-color: rgba(255, 255, 255, .25);
 }
 .actions button:not(.primary) svg { color: var(--accent); }
+.actions button.wide { grid-column: 1 / -1; }
 
 /* Search + filters */
 .toolbar { display: grid; gap: 9px; margin-bottom: 13px; }

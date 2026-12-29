@@ -57,7 +57,8 @@
     "activeTab",
     "scripting",
     "downloads",
-    "clipboardWrite"
+    "clipboardWrite",
+    "unlimitedStorage"
   ],
-  "version": "1.1.0"
+  "version": "1.2.0"
 }

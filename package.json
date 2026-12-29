@@ -3,7 +3,7 @@
   "name": "capture-selection-extension",
   "private": true,
   "scripts": {
-    "test": "node --check background.js && node --check content.js && node --check popup.js && node scripts/validate.js"
+    "test": "node --check background.js && node --check content.js && node --check popup.js && node scripts/validate.js && node scripts/test-stitch.js"
   },
-  "version": "1.1.0"
+  "version": "1.2.0"
 }
