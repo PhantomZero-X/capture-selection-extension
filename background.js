@@ -216,19 +216,14 @@ async function captureVisible(tab) {
   return { ok: true, id: entry.id, dataUrl };
 }
 
-async function saveTextSelection(tab, text, source) {
+async function saveTextSelection(tab, text) {
   const clean = String(text || "").trim();
-  if (!clean) {
-    throw new Error(source === "clipboard"
-      ? "Clipboard has no text. Copy some text first, genius."
-      : "Nothing is selected. Highlight some text first, genius.");
-  }
+  if (!clean) throw new Error("Nothing is selected. Highlight some text first, genius.");
   const entry = await saveCapture({
     type: "text",
     text: clean,
-    source: source === "clipboard" ? "clipboard" : "selection",
-    url: source === "clipboard" ? "" : tab?.url || "",
-    title: source === "clipboard" ? "Clipboard" : tab?.title || "",
+    url: tab?.url || "",
+    title: tab?.title || "",
   });
   return { ok: true, id: entry.id };
 }
@@ -288,9 +283,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
     switch (message?.type) {
       case "SAVE_TEXT": {
-        if (message.source === "clipboard") {
-          return saveTextSelection(null, message.text, "clipboard");
-        }
         const tab = sender.tab || message.tab || (await activeTab());
         return saveTextSelection(tab, message.text);
       }

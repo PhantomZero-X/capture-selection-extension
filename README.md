@@ -5,7 +5,6 @@ A Manifest V3 browser extension that captures **selected text** and **screenshot
 ## Features
 
 - **Text selection toolbar** — highlight text on any page, then Save / Copy / Search from the floating toolbar.
-- **Clipboard text** — popup **Clipboard text** button (or `Ctrl+V` inside the popup) saves whatever text is currently on your clipboard into the library, tagged "Clipboard". Explicit only: the clipboard is read on your click/paste, never automatically, and there is no clipboard-history monitoring. Saving the same text twice in a row is deduped.
 - **Screenshot area capture** — drag a rectangle, get a cropped PNG that is saved and copied to your clipboard.
 - **Visible-tab capture** — one click from the popup.
 - **Scrolling (custom tall) capture** — drag past the bottom edge and the page auto-scrolls while you select, so one screenshot can run from top to bottom, as tall as you want. Mouse wheel works mid-drag too. Tiles are stitched into a single PNG; fixed/sticky bars are hidden during capture so they don't repeat.
@@ -32,7 +31,6 @@ After editing code, hit the reload icon on the extension card at `chrome://exten
 | Action | How |
 |---|---|
 | Save highlighted text | Select text → **Save** in the floating toolbar, right-click → *Save selection*, or `Alt+Shift+T` |
-| Save clipboard text | Copy text anywhere → popup → **Clipboard text**, or press `Ctrl+V` inside the popup |
 | Capture a screenshot area | Popup → **Capture area**, right-click → *Capture screenshot area*, or `Alt+Shift+S`, then drag |
 | Capture the visible tab | Popup → **Visible tab** |
 | Capture taller than the screen | Start the area drag, push the cursor to the bottom edge (page auto-scrolls), release where you want it to end |
@@ -65,7 +63,6 @@ capture-selection-extension/
 - `contextMenus` — right-click entries.
 - `activeTab` + `scripting` — read the current selection and inject the UI into tabs opened before install.
 - `downloads` — download screenshot PNGs.
-- `clipboardRead` — read clipboard text, only when you click **Clipboard text** in the popup.
 - `clipboardWrite` — copy text and images.
 - `unlimitedStorage` — tall stitched screenshots are big; this lifts the local storage quota.
 - `<all_urls>` host access — required for `captureVisibleTab` and for the selection toolbar to work on any site. Nothing is sent anywhere; there is no backend.

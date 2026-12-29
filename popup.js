@@ -47,7 +47,7 @@ function visibleCaptures() {
   return captures.filter((capture) => {
     if (filter !== "all" && capture.type !== filter) return false;
     if (!query) return true;
-    return [capture.text, capture.title, capture.url, capture.source]
+    return [capture.text, capture.title, capture.url]
       .filter(Boolean)
       .some((value) => value.toLowerCase().includes(query));
   });
@@ -69,7 +69,7 @@ function render() {
           </svg>
         </span>
         <strong>Nothing here yet.</strong>
-        <p>Highlight text and hit Save, press <kbd>Alt+Shift+S</kbd> and drag a screenshot area, or hit <strong>Clipboard text</strong> / paste with <kbd>Ctrl+V</kbd>.</p>
+        <p>Highlight text on any page and hit Save, or press <kbd>Alt+Shift+S</kbd> and drag a screenshot area.</p>
       </div>`;
     return;
   }
@@ -77,7 +77,7 @@ function render() {
   listEl.innerHTML = items.map((capture, index) => `
     <article class="card" style="--i:${Math.min(index, 8)}" data-id="${escapeHtml(capture.id)}">
       <div class="meta">
-        <span class="kind">${capture.type === "image" ? "Screenshot" : capture.source === "clipboard" ? "Clipboard" : "Text"}</span>
+        <span class="kind">${capture.type === "image" ? "Screenshot" : "Text"}</span>
         <time>${escapeHtml(formatDate(capture.createdAt))}</time>
       </div>
       ${capture.type === "image"
@@ -235,50 +235,6 @@ document.getElementById("save-selection").addEventListener("click", async (event
   }
 });
 
-// Clipboard text: explicit only. The clipboard is read when the user clicks
-// the button or pastes into the popup — never automatically, no history spy.
-async function saveClipboardText(raw) {
-  const text = String(raw || "").trim();
-  if (!text) throw new Error("Clipboard has no text. Copy some text first, genius.");
-  const latestText = captures.find((capture) => capture.type === "text");
-  if (latestText?.text === text) {
-    toast("That clipboard text is already your latest capture.");
-    return;
-  }
-  await send({ type: "SAVE_TEXT", text, source: "clipboard" });
-  await load();
-  toast("Clipboard text saved.");
-}
-
-document.getElementById("save-clipboard").addEventListener("click", async (event) => {
-  try {
-    await withBusy(event.currentTarget, async () => {
-      let text;
-      try {
-        text = await navigator.clipboard.readText();
-      } catch (_) {
-        throw new Error("Chrome blocked clipboard reading. Just press Ctrl+V in this popup instead.");
-      }
-      await saveClipboardText(text);
-    });
-  } catch (err) {
-    toast(err.message || "Could not read the clipboard.");
-  }
-});
-
-// Ctrl+V anywhere in the popup (except the search box) saves pasted text.
-document.addEventListener("paste", async (event) => {
-  if (event.target === searchEl) return; // pasting into search stays search
-  const text = event.clipboardData?.getData("text/plain") || "";
-  if (!text.trim()) return;
-  event.preventDefault();
-  try {
-    await saveClipboardText(text);
-  } catch (err) {
-    toast(err.message || "Paste failed.");
-  }
-});
-
 document.getElementById("export-json").addEventListener("click", () => {
   if (!captures.length) return toast("Nothing to export, genius.");
   downloadBlob(
@@ -290,7 +246,7 @@ document.getElementById("export-json").addEventListener("click", () => {
 document.getElementById("export-md").addEventListener("click", () => {
   if (!captures.length) return toast("Nothing to export, genius.");
   const md = captures.map((capture) => {
-    const head = `## ${capture.type === "image" ? "Screenshot" : capture.source === "clipboard" ? "Clipboard text" : "Text"} — ${capture.createdAt}`;
+    const head = `## ${capture.type === "image" ? "Screenshot" : "Text"} — ${capture.createdAt}`;
     const body = capture.type === "image"
       ? `![Screenshot](${capture.dataUrl})`
       : capture.text.split("\n").map((line) => `> ${line}`).join("\n");
