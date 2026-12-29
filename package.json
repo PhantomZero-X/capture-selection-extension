@@ -5,5 +5,5 @@
   "scripts": {
     "test": "node --check background.js && node --check content.js && node --check popup.js && node scripts/validate.js && node scripts/test-stitch.js"
   },
-  "version": "1.3.1"
+  "version": "1.4.0"
 }

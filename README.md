@@ -14,7 +14,7 @@ A Manifest V3 browser extension that captures **selected text** and **screenshot
 - **Popup library** — search, filter text vs images, copy, download, delete.
 - **Export** — JSON (full data, images included as data URLs) or Markdown (images embedded).
 - **Local only** — everything lives in `chrome.storage.local`. Latest 200 captures are kept.
-- **Clean, modern UI** — glassmorphism in-page toolbar with smooth spring animations, a responsive popup (light/dark, segmented filters, staggered cards), focus rings, and `prefers-reduced-motion` support.
+- **Transparent glass UI** — frosted glass everywhere: the popup floats translucent panels (`backdrop-filter: blur + saturate`, hairline borders, inner highlights) over an aurora backdrop in light and dark mode, and the in-page toolbar / hint / toast are true glass over the page itself. Clean, neat, responsive, smooth spring animations, focus rings, `prefers-reduced-motion` support, and solid surfaces when the OS asks for `prefers-reduced-transparency`. Note: Chrome popup windows are opaque, so the popup glass frosts its own backdrop — it cannot literally see through to the webpage behind it.
 
 ## Install (Chrome / Edge / Brave / Arc)
 

@@ -17,12 +17,13 @@
       /* Floating selection toolbar */
       .toolbar {
         position: fixed; display: none; gap: 2px; padding: 5px;
-        background: rgba(24, 18, 40, .92);
-        -webkit-backdrop-filter: blur(14px) saturate(1.4);
-        backdrop-filter: blur(14px) saturate(1.4);
-        color: #fff; border: 1px solid rgba(255,255,255,.14);
-        border-radius: 14px;
-        box-shadow: 0 16px 40px rgba(15, 8, 35, .42), 0 2px 8px rgba(15, 8, 35, .3);
+        background: rgba(24, 18, 40, .66);
+        -webkit-backdrop-filter: blur(22px) saturate(1.8);
+        backdrop-filter: blur(22px) saturate(1.8);
+        color: #fff; border: 1px solid rgba(255,255,255,.24);
+        border-radius: 16px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 18px 44px rgba(15, 8, 35, .4), 0 2px 8px rgba(15, 8, 35, .28);
+        text-shadow: 0 1px 10px rgba(0,0,0,.35);
         pointer-events: auto; user-select: none;
         opacity: 0; transform: translateY(6px) scale(.96);
         transition: opacity .18s cubic-bezier(.22,1,.36,1), transform .22s cubic-bezier(.21,1.02,.73,1);
@@ -36,14 +37,14 @@
         transition: background .15s ease, transform .1s ease;
       }
       .toolbar button svg { width: 15px; height: 15px; flex: none; opacity: .9; }
-      .toolbar button:hover { background: #6d28d9; }
+      .toolbar button:hover { background: rgba(139, 92, 246, .55); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
       .toolbar button:active { transform: scale(.95); }
       .toolbar button:focus-visible { outline: 2px solid #a78bfa; outline-offset: 1px; }
 
       /* Screenshot-area overlay */
       .overlay {
         position: fixed; inset: 0; display: none; cursor: crosshair;
-        background: rgba(12, 7, 28, .42);
+        background: rgba(12, 7, 28, .3);
         pointer-events: auto; user-select: none;
         opacity: 0; transition: opacity .2s ease;
       }
@@ -52,13 +53,14 @@
         position: fixed; top: 18px; left: 50%;
         transform: translate(-50%, -8px);
         display: flex; align-items: center; gap: 8px;
-        background: rgba(24, 18, 40, .92);
-        -webkit-backdrop-filter: blur(14px);
-        backdrop-filter: blur(14px);
+        background: rgba(24, 18, 40, .66);
+        -webkit-backdrop-filter: blur(22px) saturate(1.8);
+        backdrop-filter: blur(22px) saturate(1.8);
         color: #fff; padding: 9px 16px; border-radius: 999px;
-        border: 1px solid rgba(255,255,255,.14);
+        border: 1px solid rgba(255,255,255,.24);
+        text-shadow: 0 1px 10px rgba(0,0,0,.35);
         font-size: 13px; font-weight: 600;
-        box-shadow: 0 12px 32px rgba(15, 8, 35, .4);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 12px 32px rgba(15, 8, 35, .38);
         white-space: nowrap; max-width: 92vw;
         overflow: hidden; text-overflow: ellipsis;
         transition: transform .3s cubic-bezier(.21,1.02,.73,1);
@@ -71,13 +73,17 @@
       }
       .box {
         position: fixed; display: none;
-        border: 2px solid #a78bfa; border-radius: 4px;
-        background: rgba(167,139,250,.14);
-        box-shadow: 0 0 0 9999px rgba(12,7,28,.32);
+        border: 2px solid rgba(196,181,253,.95); border-radius: 6px;
+        background: rgba(167,139,250,.1);
+        box-shadow: 0 0 0 9999px rgba(12,7,28,.26), 0 0 24px rgba(139,92,246,.35);
       }
       .size {
         position: absolute; right: -2px; bottom: -30px;
-        background: #6d28d9; color: #fff;
+        background: rgba(109, 40, 217, .78);
+        -webkit-backdrop-filter: blur(14px) saturate(1.6);
+        backdrop-filter: blur(14px) saturate(1.6);
+        border: 1px solid rgba(255,255,255,.3);
+        color: #fff;
         font-size: 11px; font-weight: 700; letter-spacing: .02em;
         padding: 4px 9px; border-radius: 7px; white-space: nowrap;
         box-shadow: 0 6px 18px rgba(76,29,149,.45);
@@ -88,15 +94,16 @@
         position: fixed; left: 50%; bottom: 26px;
         transform: translate(-50%, 16px) scale(.96);
         display: flex; align-items: center; gap: 8px;
-        background: rgba(24, 18, 40, .94);
-        -webkit-backdrop-filter: blur(14px);
-        backdrop-filter: blur(14px);
-        color: #fff; padding: 11px 18px; border-radius: 13px;
-        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(24, 18, 40, .7);
+        -webkit-backdrop-filter: blur(22px) saturate(1.8);
+        backdrop-filter: blur(22px) saturate(1.8);
+        color: #fff; padding: 11px 18px; border-radius: 15px;
+        border: 1px solid rgba(255,255,255,.24);
+        text-shadow: 0 1px 10px rgba(0,0,0,.35);
         font-size: 13px; font-weight: 650;
         opacity: 0; pointer-events: none;
         transition: opacity .25s ease, transform .35s cubic-bezier(.21,1.02,.73,1);
-        box-shadow: 0 16px 40px rgba(15, 8, 35, .42);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 18px 44px rgba(15, 8, 35, .4);
         max-width: 90vw; text-align: center;
       }
       .toast::before {
