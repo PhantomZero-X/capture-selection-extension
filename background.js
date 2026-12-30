@@ -228,6 +228,123 @@ async function saveTextSelection(tab, text) {
   return { ok: true, id: entry.id };
 }
 
+
+// ---- In-extension web search -------------------------------------------
+// Results render inside the extension; the user never lands on google.com.
+// Google itself cannot be embedded (X-Frame-Options: SAMEORIGIN) and
+// scraping its HTML violates its terms and gets bot-blocked, so real
+// Google results come from the official Custom Search JSON API using the
+// user's OWN key + engine ID, stored only in chrome.storage.local.
+// Without a key, free no-key sources answer instead: DuckDuckGo Instant
+// Answers + Wikipedia. The selected text is sent to the provider only
+// when the user clicks Search.
+const SEARCH_SETTINGS_KEY = "searchSettings";
+
+function normalizeGoogle(data) {
+  return (data?.items || []).map((item) => ({
+    title: item.title || item.link || "",
+    snippet: item.snippet || "",
+    url: item.link || "",
+    source: item.displayLink || "Google",
+  })).filter((r) => r.url);
+}
+
+function normalizeDdg(data, query) {
+  const results = [];
+  if (data?.AbstractText && data?.AbstractURL) {
+    results.push({
+      title: data.Heading || query,
+      snippet: data.AbstractText,
+      url: data.AbstractURL,
+      source: data.AbstractSource || "DuckDuckGo",
+    });
+  }
+  const topics = [];
+  for (const topic of data?.RelatedTopics || []) {
+    if (Array.isArray(topic.Topics)) topics.push(...topic.Topics);
+    else topics.push(topic);
+  }
+  for (const topic of topics) {
+    if (!topic.FirstURL || !topic.Text) continue;
+    const [title, ...rest] = topic.Text.split(" - ");
+    results.push({
+      title: title || topic.Text,
+      snippet: rest.join(" - ") || topic.Text,
+      url: topic.FirstURL,
+      source: "DuckDuckGo",
+    });
+    if (results.length >= 6) break;
+  }
+  return results;
+}
+
+function normalizeWiki(data) {
+  const [, titles = [], descriptions = [], urls = []] = Array.isArray(data) ? data : [];
+  return titles.map((title, i) => ({
+    title,
+    snippet: descriptions[i] || "",
+    url: urls[i] || "",
+    source: "Wikipedia",
+  })).filter((r) => r.url);
+}
+
+async function fetchJson(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      const detail = data?.error?.message || `HTTP ${res.status}`;
+      throw new Error(detail);
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function searchWeb(rawQuery) {
+  const query = String(rawQuery || "").trim().slice(0, 300);
+  if (!query) throw new Error("Nothing to search. Highlight some text first, genius.");
+  const stored = await chrome.storage.local.get(SEARCH_SETTINGS_KEY);
+  const settings = stored[SEARCH_SETTINGS_KEY] || {};
+  const apiKey = String(settings.googleApiKey || "").trim();
+  const cx = String(settings.googleCx || "").trim();
+
+  if (apiKey && cx) {
+    const url = "https://www.googleapis.com/customsearch/v1"
+      + `?key=${encodeURIComponent(apiKey)}&cx=${encodeURIComponent(cx)}`
+      + `&q=${encodeURIComponent(query)}&num=8`;
+    try {
+      const data = await fetchJson(url);
+      return { ok: true, provider: "Google", query, results: normalizeGoogle(data) };
+    } catch (err) {
+      throw new Error(`Google API refused: ${err.message}. Check your key/engine ID and daily quota in the popup settings.`);
+    }
+  }
+
+  const [ddg, wiki] = await Promise.allSettled([
+    fetchJson(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`),
+    fetchJson(`https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}&limit=6&namespace=0&format=json`),
+  ]);
+  const results = [];
+  const seen = new Set();
+  const push = (list) => {
+    for (const r of list) {
+      if (seen.has(r.url)) continue;
+      seen.add(r.url);
+      results.push(r);
+    }
+  };
+  if (ddg.status === "fulfilled") push(normalizeDdg(ddg.value, query));
+  if (wiki.status === "fulfilled") push(normalizeWiki(wiki.value));
+  if (!results.length && ddg.status === "rejected" && wiki.status === "rejected") {
+    throw new Error("Search providers unreachable. Check your connection and try again.");
+  }
+  return { ok: true, provider: "DuckDuckGo + Wikipedia", query, results: results.slice(0, 10) };
+}
+
 chrome.runtime.onInstalled.addListener(async () => {
   await chrome.contextMenus.removeAll();
   chrome.contextMenus.create({
@@ -283,7 +400,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   (async () => {
     switch (message?.type) {
       case "SAVE_TEXT": {
-        const tab = sender.tab || message.tab || (await activeTab());
+        const tab = message.tab || sender.tab || (await activeTab());
         return saveTextSelection(tab, message.text);
       }
       case "START_AREA_CAPTURE":
@@ -300,6 +417,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         // and the result is toasted on the page by captureFullPage().
         captureFullPage().catch((err) => console.error("[Capture Selection]", err));
         return { ok: true, started: true };
+      case "SEARCH_WEB":
+        return searchWeb(message.query);
       case "CAPTURE_VISIBLE":
         return captureVisible();
       default:

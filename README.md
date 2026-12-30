@@ -5,6 +5,7 @@ A Manifest V3 browser extension that captures **selected text** and **screenshot
 ## Features
 
 - **Text selection toolbar** — highlight text on any page, then Save / Copy / Search from the floating toolbar.
+- **In-extension search** — highlight text, hit **Search**, and results open in a glass panel inside the page. No trip to google.com. Out of the box it answers from free no-key sources (DuckDuckGo Instant Answers + Wikipedia). For real Google results, add your own free Custom Search API key + engine ID in the popup settings (100 searches/day free tier); they are stored only in local storage on your device. Google cannot be embedded directly (`X-Frame-Options: SAMEORIGIN`) and scraping its HTML violates its terms, so the official API with your own key is the only legit route — and a key baked into this public repo would be stolen and quota-drained within hours. Results can be saved to your library; an "Open in Google" escape hatch stays in the panel footer. Your selected text is sent to the search provider only when you click Search.
 - **Screenshot area capture** — drag a rectangle, get a cropped PNG that is saved and copied to your clipboard.
 - **Visible-tab capture** — one click from the popup.
 - **Scrolling (custom tall) capture** — drag past the bottom edge and the page auto-scrolls while you select, so one screenshot can run from top to bottom, as tall as you want. Mouse wheel works mid-drag too. Tiles are stitched into a single PNG; fixed/sticky bars are hidden during capture so they don't repeat.
@@ -30,6 +31,7 @@ After editing code, hit the reload icon on the extension card at `chrome://exten
 
 | Action | How |
 |---|---|
+| Search highlighted text | Select text → **Search** in the floating toolbar; results render in the in-page glass panel (edit the query and hit Enter to refine, `Esc` closes) |
 | Save highlighted text | Select text → **Save** in the floating toolbar, right-click → *Save selection*, or `Alt+Shift+T` |
 | Capture a screenshot area | Popup → **Capture area**, right-click → *Capture screenshot area*, or `Alt+Shift+S`, then drag |
 | Capture the visible tab | Popup → **Visible tab** |

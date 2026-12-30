@@ -112,8 +112,110 @@
       }
       .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
 
+
+      /* In-extension search panel — Spotlight-style glass */
+      .panel {
+        position: fixed; left: 50%; top: 11vh;
+        transform: translate(-50%, -10px) scale(.98);
+        width: min(440px, 94vw); max-height: 76vh;
+        display: none; flex-direction: column;
+        background: rgba(24, 18, 40, .72);
+        -webkit-backdrop-filter: blur(26px) saturate(1.8);
+        backdrop-filter: blur(26px) saturate(1.8);
+        color: #fff; border: 1px solid rgba(255,255,255,.24);
+        border-radius: 20px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 28px 70px rgba(10, 5, 30, .55);
+        pointer-events: auto;
+        opacity: 0;
+        transition: opacity .2s ease, transform .3s cubic-bezier(.21,1.02,.73,1);
+        overflow: hidden;
+        text-align: left;
+      }
+      .panel.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      .panel-head {
+        display: flex; align-items: center; gap: 8px;
+        padding: 12px 12px 10px;
+        border-bottom: 1px solid rgba(255,255,255,.12);
+      }
+      .panel-head svg { width: 17px; height: 17px; flex: none; opacity: .85; }
+      .panel input {
+        flex: 1; min-width: 0; border: 0; outline: none;
+        background: transparent; color: #fff;
+        font-size: 15px; font-weight: 600;
+      }
+      .panel input::placeholder { color: rgba(255,255,255,.55); }
+      .panel .provider {
+        flex: none; font-size: 10px; font-weight: 750;
+        text-transform: uppercase; letter-spacing: .05em;
+        color: #c4b5fd; background: rgba(139,92,246,.25);
+        border: 1px solid rgba(255,255,255,.2);
+        padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+      }
+      .panel .close {
+        flex: none; border: 0; cursor: pointer;
+        background: rgba(255,255,255,.1); color: #fff;
+        width: 28px; height: 28px; border-radius: 9px;
+        font-size: 15px; line-height: 1;
+        transition: background .15s ease;
+      }
+      .panel .close:hover { background: rgba(255,255,255,.22); }
+      .panel-body {
+        overflow-y: auto; padding: 8px;
+        scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent;
+        overscroll-behavior: contain;
+      }
+      .panel .state {
+        padding: 26px 16px; text-align: center;
+        color: rgba(255,255,255,.75); font-size: 13.5px;
+      }
+      .spinner {
+        width: 26px; height: 26px; margin: 0 auto 12px;
+        border-radius: 50%;
+        border: 3px solid rgba(255,255,255,.18);
+        border-top-color: #a78bfa;
+        animation: spin .7s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .result {
+        display: block; padding: 11px 12px; border-radius: 14px;
+        transition: background .15s ease;
+      }
+      .result:hover { background: rgba(255,255,255,.09); }
+      .result .r-top { display: flex; align-items: flex-start; gap: 8px; }
+      .result a {
+        flex: 1; min-width: 0; color: #fff; text-decoration: none;
+        font-size: 14.5px; font-weight: 700; line-height: 1.35;
+      }
+      .result a:hover { color: #c4b5fd; text-decoration: underline; text-underline-offset: 3px; }
+      .result .save {
+        flex: none; border: 1px solid rgba(255,255,255,.2); cursor: pointer;
+        background: rgba(255,255,255,.1); color: #fff;
+        font-size: 11px; font-weight: 700;
+        padding: 4px 9px; border-radius: 8px;
+        transition: background .15s ease;
+      }
+      .result .save:hover { background: rgba(139,92,246,.55); }
+      .result .r-source {
+        margin-top: 2px; font-size: 11.5px; color: #a78bfa;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .result p {
+        margin: 4px 0 0; font-size: 13px; line-height: 1.5;
+        color: rgba(255,255,255,.78);
+        display: -webkit-box; -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical; overflow: hidden;
+      }
+      .panel-foot {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 10px 14px;
+        border-top: 1px solid rgba(255,255,255,.12);
+        font-size: 11.5px; color: rgba(255,255,255,.6);
+      }
+      .panel-foot a { color: #c4b5fd; text-decoration: none; font-weight: 650; white-space: nowrap; }
+      .panel-foot a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
       @media (prefers-reduced-motion: reduce) {
-        .toolbar, .overlay, .hint, .toast, .toolbar button { transition: none; }
+        .toolbar, .overlay, .hint, .toast, .toolbar button, .panel { transition: none; } .spinner { animation: none; }
       }
     </style>
     <div class="toolbar" role="toolbar" aria-label="Capture selection">
@@ -135,6 +237,20 @@
       <div class="box"><span class="size"></span></div>
     </div>
     <div class="toast" role="status"></div>
+    <div class="panel" role="dialog" aria-label="Search results">
+      <div class="panel-head">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
+        <input class="panel-query" type="search" placeholder="Search the web..." autocomplete="off" aria-label="Search query">
+        <span class="provider" hidden></span>
+        <button class="close" aria-label="Close search">&times;</button>
+      </div>
+      <div class="panel-body"></div>
+      <div class="panel-foot">
+        <span class="panel-note">Results inside the extension. No google.com trip.</span>
+        <a class="panel-google" href="#" target="_blank" rel="noopener">Open in Google</a>
+      </div>
+    </div>
+
   `;
 
   const toolbar = root.querySelector(".toolbar");
@@ -186,6 +302,103 @@
     }
   }
 
+
+  // ---- In-extension search panel ---------------------------------------
+  const panel = root.querySelector(".panel");
+  const panelQuery = root.querySelector(".panel-query");
+  const panelBody = root.querySelector(".panel-body");
+  const panelProvider = root.querySelector(".panel-provider, .provider");
+  const panelGoogle = root.querySelector(".panel-google");
+  let panelOpen = false;
+  let searchSeq = 0;
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  }
+
+  function closeSearchPanel() {
+    panelOpen = false;
+    searchSeq++; // invalidate any in-flight search
+    panel.classList.remove("show");
+    setTimeout(() => { if (!panelOpen) panel.style.display = "none"; }, 180);
+  }
+
+  function panelState(html) {
+    panelBody.innerHTML = `<div class="state">${html}</div>`;
+  }
+
+  async function runSearch(query) {
+    const seq = ++searchSeq;
+    panelGoogle.href = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+    panelState('<div class="spinner"></div>Searching...');
+    try {
+      const res = await chrome.runtime.sendMessage({ type: "SEARCH_WEB", query });
+      if (seq !== searchSeq || !panelOpen) return;
+      if (!res?.ok) throw new Error(res?.error || "Search failed.");
+      panelProvider.textContent = res.provider;
+      panelProvider.hidden = false;
+      if (!res.results.length) {
+        panelState("No results. Try different words, genius — or use Open in Google below.");
+        return;
+      }
+      panelBody.innerHTML = res.results.map((r, i) => `
+        <div class="result">
+          <div class="r-top">
+            <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener">${escapeHtml(r.title)}</a>
+            <button class="save" data-save="${i}">Save</button>
+          </div>
+          <div class="r-source">${escapeHtml(r.source)} &middot; ${escapeHtml(r.url)}</div>
+          ${r.snippet ? `<p>${escapeHtml(r.snippet)}</p>` : ""}
+        </div>`).join("");
+      panelBody.querySelectorAll("[data-save]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const r = res.results[Number(btn.dataset.save)];
+          try {
+            const saved = await chrome.runtime.sendMessage({
+              type: "SAVE_TEXT",
+              text: r.snippet ? `${r.title}\n${r.snippet}` : r.title,
+              tab: { url: r.url, title: r.title },
+            });
+            if (!saved?.ok) throw new Error(saved?.error || "Save failed.");
+            btn.textContent = "Saved";
+            btn.disabled = true;
+            toast("Result saved to your library.");
+          } catch (err) {
+            toast(err.message || "Save failed.");
+          }
+        });
+      });
+    } catch (err) {
+      if (seq !== searchSeq || !panelOpen) return;
+      panelState(escapeHtml(err.message || "Search failed."));
+    }
+  }
+
+  function openSearchPanel(query) {
+    panelOpen = true;
+    panel.style.display = "flex";
+    panelQuery.value = query;
+    panelProvider.hidden = true;
+    requestAnimationFrame(() => panel.classList.add("show"));
+    runSearch(query);
+  }
+
+  root.querySelector(".panel .close").addEventListener("click", closeSearchPanel);
+  panelQuery.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      const q = panelQuery.value.trim();
+      if (q) runSearch(q);
+    } else if (event.key === "Escape") {
+      closeSearchPanel();
+    }
+    event.stopPropagation();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (panelOpen && event.key === "Escape") closeSearchPanel();
+  });
+
   document.addEventListener("mouseup", (event) => {
     if (event.target === host) return;
     setTimeout(() => {
@@ -206,7 +419,10 @@
   });
 
   document.addEventListener("mousedown", (event) => {
-    if (event.target !== host) hideToolbar();
+    if (event.target !== host) {
+      hideToolbar();
+      if (panelOpen) closeSearchPanel();
+    }
   });
 
   toolbar.addEventListener("mousedown", (event) => event.preventDefault());
@@ -224,7 +440,7 @@
         await copyText(text);
         toast("Copied to clipboard.");
       } else if (action === "search") {
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(text)}`, "_blank", "noopener");
+        openSearchPanel(text);
       }
     } catch (err) {
       toast(err.message || "Something broke.");

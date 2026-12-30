@@ -265,6 +265,43 @@ document.getElementById("clear").addEventListener("click", async () => {
   toast("All captures deleted.");
 });
 
+
+// Optional Google Custom Search credentials, stored only on this device.
+const SEARCH_SETTINGS_KEY = "searchSettings";
+const googleKeyEl = document.getElementById("google-key");
+const googleCxEl = document.getElementById("google-cx");
+const settingsStateEl = document.getElementById("settings-state");
+
+async function loadSearchSettings() {
+  const data = await chrome.storage.local.get(SEARCH_SETTINGS_KEY);
+  const settings = data[SEARCH_SETTINGS_KEY] || {};
+  googleKeyEl.value = settings.googleApiKey || "";
+  googleCxEl.value = settings.googleCx || "";
+  const configured = Boolean(settings.googleApiKey && settings.googleCx);
+  settingsStateEl.textContent = configured ? "Google on" : "free sources";
+}
+
+document.getElementById("settings-save").addEventListener("click", async () => {
+  const googleApiKey = googleKeyEl.value.trim();
+  const googleCx = googleCxEl.value.trim();
+  if ((googleApiKey && !googleCx) || (!googleApiKey && googleCx)) {
+    return toast("Both the API key AND engine ID, genius. One alone does nothing.");
+  }
+  await chrome.storage.local.set({ [SEARCH_SETTINGS_KEY]: { googleApiKey, googleCx } });
+  await loadSearchSettings();
+  toast(googleApiKey ? "Google search configured. Search away." : "Settings cleared. Free sources it is.");
+});
+
+document.getElementById("settings-clear").addEventListener("click", async () => {
+  await chrome.storage.local.remove(SEARCH_SETTINGS_KEY);
+  googleKeyEl.value = "";
+  googleCxEl.value = "";
+  await loadSearchSettings();
+  toast("Google credentials deleted from this device.");
+});
+
+loadSearchSettings();
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "local" && changes[STORAGE_KEY]) load();
 });
